@@ -1,10 +1,31 @@
-const mongoose= require('mongoose');
-//CREAZIONE SCHEMA TAVOLO
-const tavoloSchema = new mongoose.Schema({
-    numero_posti:{type:Number, required:true},
-    stato:{type:String, required:true},
-    id_tavolo:{type:Number, required:true, unique:true}
-});
-//CREAZIONE MODELLO TAVOLO
-const Tavolo = mongoose.model('Tavolo', tavoloSchema);
-module.exports = Tavolo;
+const mongoose = require('mongoose');
+
+const tavoloSchema = new mongoose.Schema(
+  {
+    id_tavolo: {
+      type: Number,
+      required: true,
+      unique: true,
+      min: 1,
+    },
+    numero_posti: {
+      type: Number,
+      required: true,
+      min: 1,
+    },
+    stato: {
+      type: String,
+      enum: ['libero', 'occupato', 'servizio'],
+      default: 'libero',
+      required: true,
+    },
+    sala: {
+      type: String,
+      default: 'Main Room',
+      trim: true,
+    },
+  },
+  { timestamps: true }
+);
+
+module.exports = mongoose.model('Tavolo', tavoloSchema);

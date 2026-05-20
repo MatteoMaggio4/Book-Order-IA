@@ -1,38 +1,93 @@
 const mongoose = require('mongoose');
-//CREAZIONE SCHEMA ORDINE
-const ordineSchema = new mongoose.Schema({
-    id_ordine:{type:String, required:true, unique:true},
-    id_tavolo:{type:Number, required:true},
-    piatti:{type:Array, required:true},
-    stato:{type:Boolean, required:true}
-});
-//CREAZIONE MODELLO ORDINE
-const Ordine = mongoose.model('Ordine', ordineSchema);
-//FUNZIONE PER GENERARE ID UNICO PER OGNI ORDINE
+
+const rigaOrdineSchema = new mongoose.Schema(
+  {
+    piatto: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Piatto',
+      required: true,
+    },
+    name: {
+      type: String,
+      required: true,
+    },
+    price: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+    quantity: {
+      type: Number,
+      required: true,
+      min: 1,
+    },
+    image: {
+      type: String,
+      required: true,
+    },
+  },
+  { _id: false }
+);
+
+const ordineSchema = new mongoose.Schema(
+  {
+    id_ordine: {
+      type: String,
+      required: true,
+      unique: true,
+    },
+    utente: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Utente',
+      required: true,
+    },
+    userName: {
+      type: String,
+      required: true,
+    },
+    id_tavolo: {
+      type: Number,
+      required: true,
+      min: 1,
+    },
+    piatti: {
+      type: [rigaOrdineSchema],
+      required: true,
+      validate: {
+        validator: (items) => Array.isArray(items) && items.length > 0,
+        message: 'Aggiungi almeno un piatto',
+      },
+    },
+    note: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    total: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+    stato: {
+      type: String,
+      enum: ['inviato', 'in_preparazione', 'servito', 'annullato'],
+      default: 'inviato',
+      required: true,
+    },
+  },
+  { timestamps: true }
+);
+
 function generaIdOrdine() {
-    ordineId = Math.random().toString(36).substr(2, 9);
-    return ordineId;
+  return `BO-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
 }
-//FUNZIONE PER AGGIUNGERE UN PIATTO ALL'ORDINE
-function aggiungiPiattoAOrdine(ordine, piatto) {
-    ordine.piatti.push(piatto);
-}
-//FUNZIONE PER RIMUOVERE UN PIATTO DALL'ORDINE
-function rimuoviPiattoDaOrdine(ordine, piatto) {
-    const index = ordine.piatti.indexOf(piatto);
-    if (index !== -1) {
-        ordine.piatti.splice(index, 1);
-    }
-    else {
-        console.log("Piatto non trovato nell'ordine.");
-    }
-}
-//FUNZIONE AGGIORNA STATO ORDINE
-function aggiornaStatoOrdine(ordine) {
-    ordine.stato = !ordine.stato; // Cambia lo stato da true a false o viceversa;
-}
-//FUNZIONE SCEGLI TAVOLO
-function scegliTavolo(ordine,id_tavolo){
-    ordine.id_tavolo = id_tavolo
-}
-module.exports = {Ordine, aggiungiPiattoAOrdine, rimuoviPiattoDaOrdine,scegliTavolo};
+
+ordineSchema.pre('validate', function assegnaIdOrdine(next) {
+  if (!this.id_ordine) {
+    this.id_ordine = generaIdOrdine();
+  }
+
+  next();
+});
+
+module.exports = mongoose.model('Ordine', ordineSchema);
